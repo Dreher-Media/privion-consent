@@ -48,6 +48,7 @@ CI runs:
 
 - `lint-pr-title` — commitlint against your PR title.
 - `verify` — `pnpm install --frozen-lockfile`, `pnpm verify`, `pnpm build`. **This is the required check on `main`.**
+- `test-react-19` — type check, tests and build of `consent-react` with React 19 (`verify` runs it with React 18).
 
 Wait for CI green before requesting merge.
 
