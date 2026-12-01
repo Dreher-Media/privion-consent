@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/Dreher-Media/privion-consent/compare/consent-react-v1.2.0...consent-react-v1.3.0) (2026-12-01)
+
+
+### Features
+
+* **react:** support React 19 and server rendering ([#72](https://github.com/Dreher-Media/privion-consent/issues/72)) ([00273a7](https://github.com/Dreher-Media/privion-consent/commit/00273a7887f410b30f04110af5b42fc33a697725))
+
 ## [1.2.0](https://github.com/Dreher-Media/privion-consent/compare/consent-react-v1.1.0...consent-react-v1.2.0) (2026-11-16)
 
 
