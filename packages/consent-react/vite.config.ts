@@ -9,7 +9,9 @@ export default defineConfig({
       formats: ['es'],
     },
     rollupOptions: {
-      external: ['react', 'react-dom'],
+      // Match subpaths too: `react/jsx-runtime` must resolve to the host's
+      // React. A bundled copy creates elements that React 19 rejects.
+      external: [/^react($|\/)/, /^react-dom($|\/)/, /^@privion-consent\/core($|\/)/],
       output: {
         preserveModules: true,
         preserveModulesRoot: 'src',
