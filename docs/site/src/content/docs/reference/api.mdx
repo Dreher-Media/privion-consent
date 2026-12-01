@@ -277,23 +277,24 @@ Opt-in default stylesheet. See [Default styles](/reference/styles/).
 ```tsx
 interface ConsentProviderProps {
   config: PrivionConsentConfig;
+  initialState?: ConsentState;
   i18n?: Partial<ConsentI18n>;
   children: React.ReactNode;
 }
 
-function ConsentProvider(props: ConsentProviderProps): JSX.Element;
+function ConsentProvider(props: ConsentProviderProps): React.ReactElement;
 ```
 
-Wraps your app with the engine. Constructs `PrivionConsent` lazily on first render and initializes the DOM adapter. Re-renders subscribers on every `update` event.
+Wraps your app with the engine. Works with React 18 and 19 and renders on the server: there, and during hydration, the state is the config defaults (or `initialState`); the stored state applies right after. `config` and `initialState` are read once, on mount.
 
 ### `<ConsentBanner>` / `<ConsentPreferences>`
 
 ```tsx
-function ConsentBanner(props?: { className?: string }): JSX.Element | null;
-function ConsentPreferences(props?: { className?: string }): JSX.Element | null;
+function ConsentBanner(): React.ReactElement | null;
+function ConsentPreferences(props: { onClose?: () => void }): React.ReactElement;
 ```
 
-Headless banner / preferences modal. Render `null` when `state.userDecided` is true. Use the bundled stylesheet (`@privion-consent/dom/styles.css`) for default styling, or write your own targeting `[data-privion-banner]` / `[data-privion-preferences]`.
+Headless banner / preferences modal. The banner renders `null` when `state.userDecided` is true, and on the server and during hydration unless the provider got `initialState`. Use the bundled stylesheet (`@privion-consent/dom/styles.css`) for default styling, or write your own targeting `[data-privion-banner]` / `[data-privion-preferences]`.
 
 ### `<ConsentErrorBoundary>`
 
@@ -315,10 +316,13 @@ Stops a thrown error inside the consent subtree from unmounting the host app. Ta
 function useConsent(): {
   consent: PrivionConsent;
   state: ConsentState;
+  i18n: ConsentI18n;
+  hydrated: boolean; // false on the server and during hydration
+  hasInitialState: boolean;
 };
 ```
 
-Returns the engine and the current state. Re-renders on every `update` event. Throws if used outside `<ConsentProvider>`.
+Returns the engine and the current state. Re-renders when the state changes. Wait for `hydrated` before showing your own banner, and render from `state` rather than `consent.getState()`. Throws if used outside `<ConsentProvider>`.
 
 ### `useConsentCategory(id)`
 
