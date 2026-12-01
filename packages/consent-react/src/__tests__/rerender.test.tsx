@@ -6,7 +6,7 @@ import { ConsentProvider, useConsent } from '../index.js';
 
 let engine: PrivionConsent | null = null;
 
-function Show(): JSX.Element {
+function Show(): React.JSX.Element {
   const { state, consent } = useConsent();
   engine = consent;
   return <span data-testid="marketing">{state.categories.marketing}</span>;

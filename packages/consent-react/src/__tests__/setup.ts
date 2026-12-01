@@ -5,6 +5,10 @@ import '@testing-library/jest-dom/vitest';
 // Cleanup after each test
 afterEach(() => {
   cleanup();
+  // The server-rendering tests run without a DOM.
+  if (typeof window === 'undefined') {
+    return;
+  }
   localStorage.clear();
   document.cookie.split(';').forEach((cookie) => {
     const eqPos = cookie.indexOf('=');

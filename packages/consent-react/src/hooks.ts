@@ -1,3 +1,5 @@
+'use client';
+
 import type { ConsentSource, ConsentStatus } from '@privion-consent/core';
 import { useConsent } from './context.js';
 

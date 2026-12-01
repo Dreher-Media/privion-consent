@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+'use client';
+
+import { useEffect, useState, type ReactElement } from 'react';
 import { useConsent } from './context.js';
 import { useConsentCategory } from './hooks.js';
 import type { ConsentCategoryConfig } from '@privion-consent/core';
@@ -11,12 +13,18 @@ import type { ConsentI18n } from './i18n.js';
  * saves preferences. Programmatic `setCategory()` calls do not dismiss
  * it (they leave `userDecided` false), so host apps can pre-seed
  * categories without hiding the banner before the real interaction.
+ *
+ * Renders nothing on the server and during hydration unless the provider
+ * got `initialState`.
  */
-export function ConsentBanner(): JSX.Element | null {
-  const { consent, state, i18n } = useConsent();
+export function ConsentBanner(): ReactElement | null {
+  const { consent, state, hydrated, hasInitialState, i18n } = useConsent();
   const [showPreferences, setShowPreferences] = useState(false);
 
-  if (state.userDecided) {
+  // Until hydration the stored decision is unknown, so rendering here would
+  // flash the banner at returning visitors. With `initialState` the host
+  // told us the decision, so the server can render it.
+  if ((!hydrated && !hasInitialState) || state.userDecided) {
     return null;
   }
 
@@ -77,7 +85,7 @@ interface ConsentPreferencesProps {
 /**
  * ConsentPreferences - Headless preferences component
  */
-export function ConsentPreferences({ onClose }: ConsentPreferencesProps): JSX.Element {
+export function ConsentPreferences({ onClose }: ConsentPreferencesProps): ReactElement {
   const { consent, i18n } = useConsent();
   const config = consent.getConfig();
 
@@ -168,7 +176,7 @@ interface CategoryToggleProps {
 /**
  * CategoryToggle - Individual category toggle
  */
-function CategoryToggle({ category }: CategoryToggleProps): JSX.Element {
+function CategoryToggle({ category }: CategoryToggleProps): ReactElement {
   const { status, set } = useConsentCategory(category.id);
   const { i18n } = useConsent();
 

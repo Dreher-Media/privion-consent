@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { ConsentProvider, useConsent } from '../context.js';
 import { useConsentCategory } from '../hooks.js';
 import type { PrivionConsentConfig } from '@privion-consent/core';
@@ -69,7 +69,7 @@ describe('useConsentCategory', () => {
 
     expect(result.current.status).toBe('denied');
 
-    result.current.set('granted');
+    act(() => result.current.set('granted'));
 
     await waitFor(() => {
       expect(result.current.status).toBe('granted');
