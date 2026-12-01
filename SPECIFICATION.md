@@ -389,6 +389,8 @@ export {
 export { bootPrivion, readSerializedConfig } from '@privion-consent/astro/boot';
 ```
 
+The React bindings support React 18 and 19 and render on the server. `ConsentProvider` renders the config defaults (or `initialState`) on the server and during hydration, then the stored state; `useConsent()` returns `{ consent, state, i18n, hydrated, hasInitialState }`, with `hydrated: false` until the stored state applies. `<ConsentBanner>` renders nothing while `hydrated` is `false` unless `initialState` was given. Client modules carry `'use client'`.
+
 ## 11. Astro support
 
 The `@privion-consent/astro` package wraps the engine + DOM adapter for Astro projects with three pieces:

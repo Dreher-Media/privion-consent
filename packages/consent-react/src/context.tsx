@@ -1,19 +1,41 @@
-import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
+'use client';
+
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import type { PrivionConsent, ConsentState, PrivionConsentConfig } from '@privion-consent/core';
-import { createPrivionConsent } from '@privion-consent/core';
 import { mergeI18n, type ConsentI18n } from './i18n.js';
+import { createConsentStore, type ConsentStore } from './store.js';
 
 interface ConsentContextValue {
   consent: PrivionConsent;
   state: ConsentState;
   i18n: ConsentI18n;
+  /**
+   * `false` on the server and during hydration, while `state` holds the
+   * config defaults (or `initialState`). `true` once `state` reflects the
+   * visitor's stored consent. Wait for it before showing a banner.
+   */
+  hydrated: boolean;
+  /** Whether the provider was given `initialState`. */
+  hasInitialState: boolean;
 }
 
-const ConsentContext = createContext<ConsentContextValue | null>(null);
+const ConsentContext = createContext<{ store: ConsentStore; i18n: ConsentI18n } | null>(null);
 
 export interface ConsentProviderProps {
   config: PrivionConsentConfig;
-  children: React.ReactNode;
+  children: ReactNode;
+  /**
+   * State to render on the server and during hydration, e.g. parsed from
+   * the request's consent cookie. The stored state takes over afterwards.
+   */
   initialState?: ConsentState;
   /**
    * UI strings for the bundled components (and any host-built UIs that
@@ -24,113 +46,56 @@ export interface ConsentProviderProps {
 }
 
 /**
- * ConsentProvider - Provides consent context to React components
+ * ConsentProvider - Provides consent context to React components.
+ *
+ * Safe to render on the server. `config` and `initialState` are read once,
+ * when the provider mounts.
  */
 export function ConsentProvider({
   config,
   children,
   initialState,
   i18n,
-}: ConsentProviderProps): JSX.Element {
-  const resolvedI18n = mergeI18n(i18n);
-  const [consent] = useState<PrivionConsent>(() => {
-    // Only create on client
-    if (typeof window === 'undefined') {
-      // Return a dummy object for SSR
-      return null as any;
-    }
-    return createPrivionConsent(config);
-  });
-
-  const [state, setState] = useState<ConsentState>(() => {
-    // Use initialState if provided (for SSR hydration)
-    if (initialState) {
-      return initialState;
-    }
-    // Otherwise get initial state from consent (only on client)
-    if (consent) {
-      return consent.getState();
-    }
-    // Fallback for SSR
-    return {
-      categories: {},
-      updatedAt: new Date().toISOString(),
-      version: config.version,
-      source: 'api',
-      userDecided: false,
-    };
-  });
-
-  const hasSyncedGoogle = useRef(false);
-
-  useEffect(() => {
-    // Only run on client
-    if (typeof window === 'undefined' || !consent) {
-      return;
-    }
-
-    // Subscribe to consent updates
-    const unsubscribeReady = consent.on('ready', (newState) => {
-      setState(newState);
-      // Sync Google Consent Mode after first ready
-      if (!hasSyncedGoogle.current && config.googleConsentMode) {
-        consent.syncGoogleConsentMode();
-        hasSyncedGoogle.current = true;
-      }
-    });
-
-    const unsubscribeUpdate = consent.on('update', (newState) => {
-      setState(newState);
-    });
-
-    const unsubscribeAcceptAll = consent.on('accept_all', (newState) => {
-      setState(newState);
-    });
-
-    const unsubscribeRejectAll = consent.on('reject_all', (newState) => {
-      setState(newState);
-    });
-
-    const unsubscribeReset = consent.on('reset', (newState) => {
-      setState(newState);
-    });
-
-    // If consent is already ready, sync Google Consent Mode
-    if (config.googleConsentMode && !hasSyncedGoogle.current) {
-      consent.syncGoogleConsentMode();
-      hasSyncedGoogle.current = true;
-    }
-
-    return () => {
-      unsubscribeReady();
-      unsubscribeUpdate();
-      unsubscribeAcceptAll();
-      unsubscribeRejectAll();
-      unsubscribeReset();
-    };
-  }, [consent, config.googleConsentMode]);
-
-  if (!consent) {
-    // SSR fallback - return children without context
-    return <>{children}</>;
-  }
+}: ConsentProviderProps): ReactElement {
+  const [store] = useState(() => createConsentStore(config, initialState));
 
   return (
-    <ConsentContext.Provider value={{ consent, state, i18n: resolvedI18n }}>
+    <ConsentContext.Provider value={{ store, i18n: mergeI18n(i18n) }}>
       {children}
     </ConsentContext.Provider>
   );
 }
 
 /**
- * useConsent - Hook to access consent instance and state
+ * useConsent - Hook to access consent instance and state.
+ *
+ * Render from `state`, not `consent.getState()`: the latter already reads
+ * storage during hydration and would not match the server's HTML.
  */
 export function useConsent(): ConsentContextValue {
   const context = useContext(ConsentContext);
   if (!context) {
     throw new Error('useConsent must be used within a ConsentProvider');
   }
-  return context;
+  const { store, i18n } = context;
+  // Subscribing per consumer (not once in the provider) means a Suspense
+  // boundary that hydrates late still starts from the server snapshot.
+  const { state, hydrated } = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getServerSnapshot,
+  );
+
+  return useMemo(
+    () => ({
+      consent: store.consent,
+      state,
+      i18n,
+      hydrated,
+      hasInitialState: store.hasInitialState,
+    }),
+    [store, state, i18n, hydrated],
+  );
 }
 
 /**
@@ -141,5 +106,9 @@ export function useConsent(): ConsentContextValue {
  * duplicating it.
  */
 export function useConsentI18n(): ConsentI18n {
-  return useConsent().i18n;
+  const context = useContext(ConsentContext);
+  if (!context) {
+    throw new Error('useConsent must be used within a ConsentProvider');
+  }
+  return context.i18n;
 }

@@ -1,5 +1,15 @@
 # Migration guide
 
+## `@privion-consent/react`: React 19 and server rendering
+
+No API was removed and nothing is required to upgrade. `react` is now only a peer dependency (`^18.0.0 || ^19.0.0`), so your app must install it itself, as React apps do. Behaviour that differs:
+
+- The provider renders its context on the server. Hooks used to throw there.
+- When hydrating server HTML, `state` first holds the config defaults (or `initialState`) and the new `hydrated` flag is `false`; the stored decision applies right after. Client-only apps see the stored state on the first render, as before. Don't render from `consent.getState()` in a server-rendered app: it would not match the server's HTML.
+- `<ConsentBanner>` is not part of the server HTML unless you pass `initialState`.
+- With `googleConsentMode`, the provider no longer sends a second consent command on mount. The engine already sends one, and the duplicate reached undecided visitors as an `update` right after the `default`.
+- `config` and `initialState` are read once, on mount, as `config` already was.
+
 ## 0.1.x → 1.0.0
 
 This is the first stable release. Anyone building against 0.1.x can migrate to 1.0.0 in roughly half an hour — most changes are additive, the breaking ones are mechanical, and the engine semantics that did flip ([§1](#1-userdecided-replaces-statesource-as-the-banner-trigger), [§4](#4-i18n-moves-from-the-engine-config-to-consentprovider)) are improvements you'd have wanted anyway.
