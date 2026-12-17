@@ -52,9 +52,9 @@ describe('ConsentErrorBoundary', () => {
       </ConsentErrorBoundary>,
     );
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(onError.mock.calls[0][0]).toBeInstanceOf(Error);
-    expect(onError.mock.calls[0][0].message).toBe('reported');
-    expect(onError.mock.calls[0][1]).toMatchObject({ componentStack: expect.any(String) });
+    expect(onError.mock.calls[0]![0]).toBeInstanceOf(Error);
+    expect(onError.mock.calls[0]![0].message).toBe('reported');
+    expect(onError.mock.calls[0]![1]).toMatchObject({ componentStack: expect.any(String) });
   });
 
   it('returns null when the fallback prop is omitted (silent swallow)', () => {

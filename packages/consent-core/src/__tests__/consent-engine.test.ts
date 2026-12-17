@@ -146,7 +146,7 @@ describe('PrivionConsent', () => {
       consent.setCategory('analytics', 'granted');
 
       expect(handler).toHaveBeenCalledTimes(1);
-      expect(handler.mock.calls[0][0].categories.analytics).toBe('granted');
+      expect(handler.mock.calls[0]![0].categories.analytics).toBe('granted');
     });
 
     it('should default to api source and leave userDecided false', () => {
@@ -175,7 +175,7 @@ describe('PrivionConsent', () => {
       consent.setCategory('analytics', 'granted', 'banner');
 
       expect(handler).toHaveBeenCalledTimes(1);
-      const emittedState = handler.mock.calls[0][0];
+      const emittedState = handler.mock.calls[0]![0];
       expect(emittedState.source).toBe('banner');
       expect(emittedState.userDecided).toBe(true);
     });
@@ -229,8 +229,8 @@ describe('PrivionConsent', () => {
       // mutated state.source to 'banner' afterwards — which leaked the wrong
       // source to anyone listening on 'update'. Verify the source is correct
       // at emit time now.
-      expect(updateHandler.mock.calls[0][0].source).toBe('banner');
-      expect(updateHandler.mock.calls[0][0].userDecided).toBe(true);
+      expect(updateHandler.mock.calls[0]![0].source).toBe('banner');
+      expect(updateHandler.mock.calls[0]![0].userDecided).toBe(true);
     });
 
     it('should emit accept_all event', () => {

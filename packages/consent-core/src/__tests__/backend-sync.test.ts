@@ -53,7 +53,7 @@ describe('Backend sync', () => {
 
   it('does not retry on a 4xx response', async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(statusResponse(400));
-    const onSyncError = vi.fn<[BackendSyncError], void>();
+    const onSyncError = vi.fn<(error: BackendSyncError) => void>();
 
     const consent = createPrivionConsent({
       ...baseConfig,
@@ -79,7 +79,7 @@ describe('Backend sync', () => {
 
   it('retries 5xx responses up to `retries + 1` total attempts', async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(statusResponse(503));
-    const onSyncError = vi.fn<[BackendSyncError], void>();
+    const onSyncError = vi.fn<(error: BackendSyncError) => void>();
 
     const consent = createPrivionConsent({
       ...baseConfig,
@@ -106,7 +106,7 @@ describe('Backend sync', () => {
       .mockRejectedValueOnce(new TypeError('network down'))
       .mockResolvedValueOnce(okResponse());
 
-    const onSyncError = vi.fn<[BackendSyncError], void>();
+    const onSyncError = vi.fn<(error: BackendSyncError) => void>();
 
     const consent = createPrivionConsent({
       ...baseConfig,
